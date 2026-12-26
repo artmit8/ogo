@@ -732,4 +732,467 @@ local function buildGUI()
     local funcTab = Instance.new("Frame")
     funcTab.Size = UDim2.new(1, 0, 1, 0)
     funcTab.BackgroundTransparency = 1
-    funcTab.Parent =
+    funcTab.Parent = content
+    tabFrames["func"] = funcTab
+
+    local settingsTab = Instance.new("Frame")
+    settingsTab.Size = UDim2.new(1, 0, 1, 0)
+    settingsTab.BackgroundTransparency = 1
+    settingsTab.Visible = false
+    settingsTab.Parent = content
+    tabFrames["settings"] = settingsTab
+
+    local bindsTab = Instance.new("Frame")
+    bindsTab.Size = UDim2.new(1, 0, 1, 0)
+    bindsTab.BackgroundTransparency = 1
+    bindsTab.Visible = false
+    bindsTab.Parent = content
+    tabFrames["binds"] = bindsTab
+
+    local infoTab = Instance.new("Frame")
+    infoTab.Size = UDim2.new(1, 0, 1, 0)
+    infoTab.BackgroundTransparency = 1
+    infoTab.Visible = false
+    infoTab.Parent = content
+    tabFrames["info"] = infoTab
+
+    minimizeBtn.MouseButton1Click:Connect(function()
+        collapsed = not collapsed
+        tabsBar.Visible = not collapsed
+        content.Visible = not collapsed
+        frame.Size = collapsed and UDim2.new(0, 760, 0, 76) or UDim2.new(0, 760, 0, 560)
+    end)
+    closeBtn.MouseButton1Click:Connect(cleanup)
+
+    local function makeCircleToggle(parent, label, key, y)
+        local card = Instance.new("Frame")
+        card.Size = UDim2.new(1, 0, 0, 58)
+        card.Position = UDim2.new(0, 0, 0, y)
+        card.BackgroundColor3 = BG_CARD
+        card.BorderSizePixel = 0
+        card.Parent = parent
+        local cc = Instance.new("UICorner"); cc.CornerRadius = UDim.new(0, 8); cc.Parent = card
+        local st = Instance.new("UIStroke"); st.Color = STROKE_COLOR; st.Thickness = 1; st.Parent = card
+
+        local lbl = Instance.new("TextLabel")
+        lbl.Size = UDim2.new(1, -170, 0, 58)
+        lbl.Position = UDim2.new(0, 14, 0, 0)
+        lbl.BackgroundTransparency = 1
+        lbl.Text = label
+        lbl.TextColor3 = TEXT_MAIN
+        lbl.Font = Enum.Font.GothamBold
+        lbl.TextSize = 15
+        lbl.TextXAlignment = Enum.TextXAlignment.Left
+        lbl.Parent = card
+
+        local bindBtn = Instance.new("TextButton")
+        bindBtn.Size = UDim2.new(0, 82, 0, 28)
+        bindBtn.Position = UDim2.new(1, -172, 0.5, -14)
+        bindBtn.BackgroundColor3 = Color3.fromRGB(28, 24, 42)
+        bindBtn.BorderSizePixel = 0
+        bindBtn.Text = "Bind: " .. (binds[key] and binds[key].Name or "-")
+        bindBtn.TextColor3 = Color3.fromRGB(210, 200, 240)
+        bindBtn.Font = Enum.Font.GothamBold
+        bindBtn.TextSize = 11
+        bindBtn.Parent = card
+        local bbc = Instance.new("UICorner"); bbc.CornerRadius = UDim.new(0, 6); bbc.Parent = bindBtn
+        bindButtons[key] = bindBtn
+
+        local circle = Instance.new("TextButton")
+        circle.Size = UDim2.new(0, 30, 0, 30)
+        circle.Position = UDim2.new(1, -42, 0.5, -15)
+        circle.BackgroundColor3 = Color3.fromRGB(14, 14, 18)
+        circle.BorderSizePixel = 0
+        circle.Text = ""
+        circle.AutoButtonColor = false
+        circle.Parent = card
+        local ccircle = Instance.new("UICorner"); ccircle.CornerRadius = UDim.new(1, 0); ccircle.Parent = circle
+        local cstroke = Instance.new("UIStroke"); cstroke.Color = Color3.fromRGB(70, 70, 82); cstroke.Thickness = 2; cstroke.Parent = circle
+
+        local status = Instance.new("TextLabel")
+        status.Size = UDim2.new(0, 46, 0, 58)
+        status.Position = UDim2.new(1, -90, 0, 0)
+        status.BackgroundTransparency = 1
+        status.Text = "ON"
+        status.TextColor3 = ACCENT
+        status.Font = Enum.Font.GothamBold
+        status.TextSize = 12
+        status.TextXAlignment = Enum.TextXAlignment.Right
+        status.Parent = card
+
+        toggleWidgets[key] = {card = card, circle = circle, circleStroke = cstroke, label = lbl, status = status}
+
+        local function toggle()
+            settings[key] = not settings[key]
+            refreshWidgets()
+            if key == "esp" then
+                for _, plr in pairs(Players:GetPlayers()) do
+                    if plr ~= LocalPlayer and plr.Character then
+                        if settings.esp then addHighlight(plr.Character, plr) else removeHighlight(plr.Character) end
+                    end
+                end
+            end
+            if key == "speedHack" or key == "jumpHack" then applySpeedJump() end
+        end
+
+        circle.MouseButton1Click:Connect(toggle)
+        bindBtn.MouseButton1Click:Connect(function()
+            listeningBind = key
+            refreshWidgets()
+        end)
+        card.InputBegan:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                toggle()
+            end
+        end)
+    end
+
+    makeCircleToggle(funcTab, "Role ESP", "esp", 0)
+    makeCircleToggle(funcTab, "Auto Dodge", "autoDodge", 66)
+    makeCircleToggle(funcTab, "Auto Attack", "autoAttack", 132)
+    makeCircleToggle(funcTab, "Speed Boost", "speedHack", 198)
+    makeCircleToggle(funcTab, "Jump Boost", "jumpHack", 264)
+
+    local recTitle = Instance.new("TextLabel")
+    recTitle.Size = UDim2.new(1, 0, 0, 26)
+    recTitle.Position = UDim2.new(0, 0, 0, 0)
+    recTitle.BackgroundTransparency = 1
+    recTitle.Text = "Recommended Settings"
+    recTitle.TextColor3 = TEXT_MAIN
+    recTitle.Font = Enum.Font.GothamBold
+    recTitle.TextSize = 15
+    recTitle.TextXAlignment = Enum.TextXAlignment.Left
+    recTitle.Parent = settingsTab
+
+    local recDesc = Instance.new("TextLabel")
+    recDesc.Size = UDim2.new(1, 0, 0, 36)
+    recDesc.Position = UDim2.new(0, 0, 0, 26)
+    recDesc.BackgroundTransparency = 1
+    recDesc.Text = "Safe values that keep distance from the killer and avoid detection."
+    recDesc.TextColor3 = TEXT_DIM
+    recDesc.Font = Enum.Font.Gotham
+    recDesc.TextSize = 13
+    recDesc.TextWrapped = true
+    recDesc.TextXAlignment = Enum.TextXAlignment.Left
+    recDesc.Parent = settingsTab
+
+    local recBtn = Instance.new("TextButton")
+    recBtn.Size = UDim2.new(0, 220, 0, 38)
+    recBtn.Position = UDim2.new(0, 0, 0, 68)
+    recBtn.BackgroundColor3 = ACCENT
+    recBtn.BorderSizePixel = 0
+    recBtn.Text = "Apply Recommended"
+    recBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    recBtn.Font = Enum.Font.GothamBold
+    recBtn.TextSize = 14
+    recBtn.Parent = settingsTab
+    local rbc = Instance.new("UICorner"); rbc.CornerRadius = UDim.new(0, 8); rbc.Parent = recBtn
+    recBtn.MouseButton1Click:Connect(function()
+        for k, v in pairs(recommended) do
+            settings[k] = v
+        end
+        refreshWidgets()
+        applySpeedJump()
+        for _, plr in pairs(Players:GetPlayers()) do
+            if plr ~= LocalPlayer and plr.Character then
+                if settings.esp then addHighlight(plr.Character, plr) else removeHighlight(plr.Character) end
+            end
+        end
+    end)
+
+    local sep = Instance.new("Frame")
+    sep.Size = UDim2.new(1, 0, 0, 1)
+    sep.Position = UDim2.new(0, 0, 0, 120)
+    sep.BackgroundColor3 = Color3.fromRGB(32, 32, 38)
+    sep.BorderSizePixel = 0
+    sep.Parent = settingsTab
+
+    makeSlider(settingsTab, "Dodge Distance", "dodgeDistance", 30, 80, 132, " st")
+    makeSlider(settingsTab, "Safe Distance", "safeDistance", 20, 50, 196, " st")
+    makeSlider(settingsTab, "Attack Distance", "attackDistance", 5, 14, 260, " st")
+    makeSlider(settingsTab, "Walk Speed", "speedValue", 16, 35, 324, "")
+
+    local bindsTitle = Instance.new("TextLabel")
+    bindsTitle.Size = UDim2.new(1, 0, 0, 28)
+    bindsTitle.Position = UDim2.new(0, 0, 0, 0)
+    bindsTitle.BackgroundTransparency = 1
+    bindsTitle.Text = "Key Binds"
+    bindsTitle.TextColor3 = TEXT_MAIN
+    bindsTitle.Font = Enum.Font.GothamBold
+    bindsTitle.TextSize = 16
+    bindsTitle.TextXAlignment = Enum.TextXAlignment.Left
+    bindsTitle.Parent = bindsTab
+
+    local bindsDesc = Instance.new("TextLabel")
+    bindsDesc.Size = UDim2.new(1, 0, 0, 24)
+    bindsDesc.Position = UDim2.new(0, 0, 0, 28)
+    bindsDesc.BackgroundTransparency = 1
+    bindsDesc.Text = "Format: Feature = \"Key\"   (Backspace/Delete to clear)"
+    bindsDesc.TextColor3 = TEXT_DIM
+    bindsDesc.Font = Enum.Font.Gotham
+    bindsDesc.TextSize = 13
+    bindsDesc.TextXAlignment = Enum.TextXAlignment.Left
+    bindsDesc.Parent = bindsTab
+
+    local bindOrder = {"esp", "autoDodge", "autoAttack", "speedHack", "jumpHack"}
+    for i, key in ipairs(bindOrder) do
+        local row = Instance.new("Frame")
+        row.Size = UDim2.new(1, 0, 0, 42)
+        row.Position = UDim2.new(0, 0, 0, 62 + (i - 1) * 50)
+        row.BackgroundColor3 = BG_CARD
+        row.BorderSizePixel = 0
+        row.Parent = bindsTab
+        local rc = Instance.new("UICorner"); rc.CornerRadius = UDim.new(0, 8); rc.Parent = row
+        local rst = Instance.new("UIStroke"); rst.Color = STROKE_COLOR; rst.Thickness = 1; rst.Parent = row
+
+        local nameLbl = Instance.new("TextLabel")
+        nameLbl.Size = UDim2.new(0.6, 0, 1, 0)
+        nameLbl.Position = UDim2.new(0, 14, 0, 0)
+        nameLbl.BackgroundTransparency = 1
+        nameLbl.Text = featureLabels[key]
+        nameLbl.TextColor3 = TEXT_MAIN
+        nameLbl.Font = Enum.Font.Gotham
+        nameLbl.TextSize = 14
+        nameLbl.TextXAlignment = Enum.TextXAlignment.Left
+        nameLbl.Parent = row
+
+        local eqLbl = Instance.new("TextLabel")
+        eqLbl.Size = UDim2.new(0, 20, 1, 0)
+        eqLbl.Position = UDim2.new(0.6, 0, 0, 0)
+        eqLbl.BackgroundTransparency = 1
+        eqLbl.Text = "="
+        eqLbl.TextColor3 = TEXT_DIM
+        eqLbl.Font = Enum.Font.GothamBold
+        eqLbl.TextSize = 14
+        eqLbl.Parent = row
+
+        local valLbl = Instance.new("TextLabel")
+        valLbl.Size = UDim2.new(0.4, -34, 1, 0)
+        valLbl.Position = UDim2.new(0.6, 24, 0, 0)
+        valLbl.BackgroundTransparency = 1
+        valLbl.Text = '"' .. (binds[key] and binds[key].Name or "NONE") .. '"'
+        valLbl.TextColor3 = ACCENT
+        valLbl.Font = Enum.Font.GothamBold
+        valLbl.TextSize = 14
+        valLbl.TextXAlignment = Enum.TextXAlignment.Left
+        valLbl.Parent = row
+
+        bindRows[key] = {value = valLbl}
+    end
+
+    local infoTitle = Instance.new("TextLabel")
+    infoTitle.Size = UDim2.new(1, 0, 0, 28)
+    infoTitle.Position = UDim2.new(0, 0, 0, 0)
+    infoTitle.BackgroundTransparency = 1
+    infoTitle.Text = "Feature Info"
+    infoTitle.TextColor3 = TEXT_MAIN
+    infoTitle.Font = Enum.Font.GothamBold
+    infoTitle.TextSize = 16
+    infoTitle.TextXAlignment = Enum.TextXAlignment.Left
+    infoTitle.Parent = infoTab
+
+    local infoText = Instance.new("TextLabel")
+    infoText.Size = UDim2.new(1, 0, 0, 290)
+    infoText.Position = UDim2.new(0, 0, 0, 36)
+    infoText.BackgroundTransparency = 1
+    infoText.Text = "Role ESP — highlights players: green for innocents, red for the killer.\n\nAuto Dodge — predictive strafe dash away from the killer.\n\nAuto Attack — activates your tool when the killer is close (safe cooldown).\n\nSpeed Boost — increases WalkSpeed (safe limit 35).\n\nJump Boost — increases JumpPower (safe limit 80).\n\nBinds — press the assigned key to toggle a feature instantly."
+    infoText.TextColor3 = Color3.fromRGB(200, 200, 215)
+    infoText.Font = Enum.Font.Gotham
+    infoText.TextSize = 14
+    infoText.TextWrapped = true
+    infoText.TextYAlignment = Enum.TextYAlignment.Top
+    infoText.TextXAlignment = Enum.TextXAlignment.Left
+    infoText.Parent = infoTab
+
+    local creator = Instance.new("TextLabel")
+    creator.Size = UDim2.new(1, 0, 0, 50)
+    creator.Position = UDim2.new(0, 0, 1, -56)
+    creator.BackgroundTransparency = 1
+    creator.Text = "Creator: ArtMit8\nVoid Forsaken — Forsaken Edition"
+    creator.TextColor3 = ACCENT
+    creator.Font = Enum.Font.GothamBold
+    creator.TextSize = 14
+    creator.TextXAlignment = Enum.TextXAlignment.Left
+    creator.Parent = infoTab
+
+    switchTab("func")
+end
+
+buildLoading()
+
+task.spawn(function()
+    while not loadingDone and running do task.wait(0.1) end
+    if running then
+        buildGUI()
+        refreshWidgets()
+    end
+end)
+
+task.spawn(function()
+    while running do
+        task.wait(0.3)
+        refreshWidgets()
+    end
+end)
+
+task.spawn(function()
+    while running do
+        task.wait(0.5)
+        if settings.esp then refreshColors() end
+    end
+end)
+
+UserInputService.InputBegan:Connect(function(input, processed)
+    if processed then return end
+    if listeningBind then
+        local key = input.KeyCode
+        if key == Enum.KeyCode.Escape then
+            listeningBind = nil
+            refreshWidgets()
+            return
+        end
+        if key ~= Enum.KeyCode.Unknown then
+            local target = listeningBind
+            listeningBind = nil
+            if key == Enum.KeyCode.Backspace or key == Enum.KeyCode.Delete then
+                binds[target] = nil
+            else
+                binds[target] = key
+            end
+            refreshWidgets()
+        end
+        return
+    end
+    if input.KeyCode == Enum.KeyCode.RightShift then
+        if gui then gui.Enabled = not gui.Enabled end
+    end
+    for feat, key in pairs(binds) do
+        if key and input.KeyCode == key then
+            settings[feat] = not settings[feat]
+            refreshWidgets()
+            if feat == "esp" then
+                for _, plr in pairs(Players:GetPlayers()) do
+                    if plr ~= LocalPlayer and plr.Character then
+                        if settings.esp then addHighlight(plr.Character, plr) else removeHighlight(plr.Character) end
+                    end
+                end
+            end
+            if feat == "speedHack" or feat == "jumpHack" then applySpeedJump() end
+        end
+    end
+    if input.KeyCode == Enum.KeyCode.W or input.KeyCode == Enum.KeyCode.A or
+       input.KeyCode == Enum.KeyCode.S or input.KeyCode == Enum.KeyCode.D then
+        manualMove = true
+    end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if input.KeyCode == Enum.KeyCode.W or input.KeyCode == Enum.KeyCode.A or
+       input.KeyCode == Enum.KeyCode.S or input.KeyCode == Enum.KeyCode.D then
+        manualMove = false
+    end
+end)
+
+RunService.Heartbeat:Connect(function()
+    if not running then return end
+    local myChar = LocalPlayer.Character
+    if not myChar or not myChar:FindFirstChild("HumanoidRootPart") then return end
+    local myHRP = myChar.HumanoidRootPart
+    local now = tick()
+    local hum = myChar:FindFirstChildOfClass("Humanoid")
+
+    if now - lastGroundCheck > 0.5 then
+        lastGroundCheck = now
+        local params = RaycastParams.new()
+        params.FilterType = Enum.RaycastFilterType.Exclude
+        params.FilterDescendantsInstances = {myChar}
+        local down = workspace:Raycast(myHRP.Position, Vector3.new(0, -25, 0), params)
+        if not down and myHRP.Position.Y < 20 then
+            myHRP.CFrame = CFrame.new(myHRP.Position.X, 50, myHRP.Position.Z)
+        elseif myHRP.Position.Y < -50 then
+            myHRP.CFrame = CFrame.new(myHRP.Position.X, 50, myHRP.Position.Z)
+        end
+    end
+
+    if hum then
+        if lastHealth and hum.Health < lastHealth then
+            if settings.autoDodge then
+                safeDodge(true)
+            end
+        end
+        lastHealth = hum.Health
+    end
+
+    if settings.autoDodge and now > spawnProtectUntil then
+        local nearest, dist = getNearestEnemy()
+        if nearest then
+            local enemyVel = getEnemyVelocity(nearest)
+            local toMe = (myHRP.Position - nearest.HumanoidRootPart.Position)
+            local approaching = enemyVel.Magnitude > 2 and enemyVel:Dot(toMe.Unit) > 2
+            local attacking = isEnemyAttacking(nearest)
+
+            if attacking and dist < settings.safeDistance + 20 then
+                safeDodge(true)
+            elseif approaching and dist < settings.safeDistance + 18 then
+                if now - lastDodge > 0.35 then
+                    safeDodge(false)
+                end
+            elseif dist < settings.safeDistance then
+                if now - lastDodge > 0.45 then
+                    safeDodge(false)
+                end
+            end
+        end
+    end
+
+    if settings.autoAttack and now - lastAttack > 1.2 + math.random() * 0.5 then
+        local nearest, dist = getNearestEnemy()
+        if nearest and dist < settings.attackDistance then
+            tryAttack(nearest)
+            lastAttack = now
+        end
+    end
+end)
+
+LocalPlayer.CharacterAdded:Connect(function(char)
+    task.wait(0.5)
+    applySpeedJump()
+    lastHealth = nil
+    spawnProtectUntil = tick() + 1.5
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    if hrp and hrp.Position.Y < 20 then
+        hrp.CFrame = CFrame.new(hrp.Position.X, 50, hrp.Position.Z)
+    end
+end)
+
+task.spawn(function()
+    while running do
+        task.wait(30)
+        if running and LocalPlayer.Character then
+            local hum = LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+            if hum then hum:ChangeState(Enum.HumanoidStateType.Jumping) end
+        end
+    end
+end)
+
+task.spawn(function()
+    while running do
+        task.wait(0.5)
+        if not running then break end
+        local myChar = LocalPlayer.Character
+        if myChar then
+            local hrp = myChar:FindFirstChild("HumanoidRootPart")
+            if hrp then
+                local params = RaycastParams.new()
+                params.FilterType = Enum.RaycastFilterType.Exclude
+                params.FilterDescendantsInstances = {myChar}
+                local result = workspace:Raycast(hrp.Position, Vector3.new(0, -50, 0), params)
+                if result and result.Position.Y < -100 then
+                    hrp.CFrame = CFrame.new(hrp.Position.X, 50, hrp.Position.Z)
+                end
+            end
+        end
+    end
+end)
+
+print("[Void Forsaken] Full script loaded")
